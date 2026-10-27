@@ -1,0 +1,26 @@
+{
+  "name": "ruby",
+  "description": "Ruby / Bundler test and lint.",
+  "detect": {
+    "files": [
+      "Gemfile",
+      ".ruby-version"
+    ]
+  },
+  "allow": [
+    "Bash(ruby -v)",
+    "Bash(ruby --version)",
+    "Bash(bundle --version)",
+    "Bash(bundle check)",
+    "Bash(bundle list)",
+    "Bash(bundle exec rspec:*)",
+    "Bash(bundle exec rake test:*)",
+    "Bash(bundle exec rubocop:*)",
+    "Bash(rspec:*)",
+    "Bash(gem list:*)"
+  ],
+  "deny": [
+    "Bash(gem push:*)",
+    "Bash(gem yank:*)"
+  ]
+}

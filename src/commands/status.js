@@ -1,34 +1,45 @@
 const fs = require('fs');
+const path = require('path');
 const { globalSettingsPath, localSettingsPath } = require('../settings/paths');
 const { readSettings } = require('../settings/read');
-const { CSA_MARKER } = require('../settings/merge');
+const { findCsaHook } = require('../settings/merge');
 const { installedHookPath } = require('../hooks/install');
-const { latestBackup } = require('../settings/backup');
 const { readStats } = require('../stats/recorder');
+const { readState, getTarget, listTargets } = require('../state');
 const pkg = require('../../package.json');
 const log = require('../util/logger');
 
-function hasCsaHook(settings) {
-  const pre = settings && settings.hooks && settings.hooks.PreToolUse;
-  if (!Array.isArray(pre)) return false;
-  return pre.some((h) => h && h.__csa === CSA_MARKER);
+function samePath(a, b) {
+  return path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 }
 
-function describeTarget(label, filePath) {
-  const exists = fs.existsSync(filePath);
-  if (!exists) {
+function describeTarget(label, filePath, state) {
+  if (!fs.existsSync(filePath)) {
     log.kv(label, '(not present)');
-    return { label, path: filePath, exists, managed: false };
+    return { label, path: filePath, exists: false, managed: false };
   }
   const { data } = readSettings(filePath);
-  const managed = hasCsaHook(data);
-  const allow = (data.permissions && data.permissions.allow) || [];
-  const deny = (data.permissions && data.permissions.deny) || [];
-  log.kv(label, `${filePath}`);
+  const managed = Boolean(findCsaHook(data));
+  const perms = data.permissions || {};
+  log.kv(label, filePath);
   log.kv('  managed', managed ? 'yes' : 'no');
-  log.kv('  allow', String(allow.length));
-  log.kv('  deny', String(deny.length));
-  return { label, path: filePath, exists, managed, allow: allow.length, deny: deny.length };
+  log.kv('  allow / ask / deny', `${(perms.allow || []).length} / ${(perms.ask || []).length} / ${(perms.deny || []).length}`);
+  const entry = getTarget(state, filePath);
+  if (entry) {
+    log.kv('  packs', (entry.packs || []).join(', ') || '(core only)');
+    if (entry.csaVersion !== pkg.version) log.kv('  applied by', `CSA ${entry.csaVersion} — run \`csa sync\``);
+  } else if (managed) {
+    log.kv('  applied by', 'CSA 0.1.x — run `csa sync` to migrate');
+  }
+  return {
+    label,
+    path: filePath,
+    exists: true,
+    managed,
+    allow: (perms.allow || []).length,
+    ask: (perms.ask || []).length,
+    deny: (perms.deny || []).length,
+  };
 }
 
 async function run() {
@@ -37,21 +48,25 @@ async function run() {
   const hookInstalled = fs.existsSync(hookPath);
   log.kv('hook', hookInstalled ? hookPath : '(not installed)');
 
-  const backup = latestBackup();
-  log.kv('latest backup', backup ? backup.path : '(none)');
-
   const stats = readStats();
   log.kv('enabled at', stats.enabledAt || '(never)');
   if (stats.disabledAt) log.kv('disabled at', stats.disabledAt);
 
+  const state = readState();
   log.header('Settings');
-  const g = describeTarget('global', globalSettingsPath());
-  const l = describeTarget('local', localSettingsPath());
+  const g = describeTarget('global', globalSettingsPath(), state);
+  const l = describeTarget('local', localSettingsPath(), state);
+
+  const others = listTargets(state).filter((t) => !samePath(t.path, g.path) && !samePath(t.path, l.path));
+  if (others.length) {
+    log.header('Other projects using CSA');
+    others.forEach((t) => log.kv((t.packs || []).join(',') || 'core', t.path));
+  }
 
   const active = hookInstalled && (g.managed || l.managed);
   log.header('Overall');
   log.kv('state', active ? 'ACTIVE' : 'inactive');
-  return { active, hookInstalled, global: g, local: l, backup: backup && backup.path };
+  return { active, hookInstalled, global: g, local: l };
 }
 
 module.exports = { run };

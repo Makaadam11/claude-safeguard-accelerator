@@ -4,16 +4,17 @@ const { composeRules, availablePacks, loadPack } = require('../src/rules');
 
 test('core alone is strictly read-only (no Write/Edit/NotebookEdit)', () => {
   const { allow } = composeRules({ packs: [], includeUser: false });
-  for (const forbidden of ['Write(**)', 'Edit(**)', 'NotebookEdit(**)']) {
+  for (const forbidden of ['Write', 'Edit', 'NotebookEdit', 'Write(**)', 'Edit(**)']) {
     assert.ok(!allow.includes(forbidden), `core-allow must not contain ${forbidden}`);
   }
 });
 
 test('edits pack adds Write / Edit / NotebookEdit', () => {
   const { allow } = composeRules({ packs: ['edits'], includeUser: false });
-  assert.ok(allow.includes('Write(**)'));
-  assert.ok(allow.includes('Edit(**)'));
-  assert.ok(allow.includes('NotebookEdit(**)'));
+  // Bare tool names: Claude Code never matches Write(path) rules.
+  assert.ok(allow.includes('Write'));
+  assert.ok(allow.includes('Edit'));
+  assert.ok(allow.includes('NotebookEdit'));
 });
 
 test('git pack is read-only (no add/commit/pull)', () => {

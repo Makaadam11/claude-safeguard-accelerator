@@ -1,0 +1,34 @@
+{
+  "name": "rust",
+  "description": "Cargo build/test/lint (no cargo install/publish).",
+  "detect": {
+    "files": [
+      "Cargo.toml"
+    ]
+  },
+  "allow": [
+    "Bash(cargo --version)",
+    "Bash(rustc --version)",
+    "Bash(rustup show)",
+    "Bash(cargo check)",
+    "Bash(cargo check:*)",
+    "Bash(cargo build)",
+    "Bash(cargo build:*)",
+    "Bash(cargo test)",
+    "Bash(cargo test:*)",
+    "Bash(cargo clippy)",
+    "Bash(cargo clippy:*)",
+    "Bash(cargo fmt --check)",
+    "Bash(cargo fmt -- --check)",
+    "Bash(cargo tree)",
+    "Bash(cargo tree:*)",
+    "Bash(cargo metadata:*)",
+    "Bash(cargo doc:*)"
+  ],
+  "deny": [
+    "Bash(cargo publish:*)",
+    "Bash(cargo login:*)",
+    "Bash(cargo yank:*)",
+    "Bash(cargo owner:*)"
+  ]
+}

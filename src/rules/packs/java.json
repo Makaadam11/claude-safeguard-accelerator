@@ -1,0 +1,35 @@
+{
+  "name": "java",
+  "description": "Maven / Gradle build and test (no deploy/publish).",
+  "detect": {
+    "files": [
+      "pom.xml",
+      "build.gradle",
+      "build.gradle.kts",
+      "settings.gradle",
+      "settings.gradle.kts"
+    ]
+  },
+  "allow": [
+    "Bash(java -version)",
+    "Bash(java --version)",
+    "Bash(javac -version)",
+    "Bash(mvn -v)",
+    "Bash(mvn --version)",
+    "Bash(mvn compile:*)",
+    "Bash(mvn test:*)",
+    "Bash(mvn verify:*)",
+    "Bash(mvn dependency:tree:*)",
+    "Bash(gradle --version)",
+    "Bash(./gradlew --version)",
+    "Bash(./gradlew build:*)",
+    "Bash(./gradlew test:*)",
+    "Bash(./gradlew check:*)",
+    "Bash(./gradlew tasks:*)",
+    "Bash(./gradlew dependencies:*)"
+  ],
+  "deny": [
+    "Bash(mvn deploy:*)",
+    "Bash(./gradlew publish:*)"
+  ]
+}

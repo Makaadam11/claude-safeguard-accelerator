@@ -162,10 +162,57 @@ const DANGER_PATTERNS = [
   },
 ];
 
+// --- Risky-but-legitimate patterns -> force a permission prompt ("ask") ----------
+// These commands start with an allow-listed prefix (find, awk, sed -n, cat ...)
+// but can delete files, run other programs, or print secrets. Claude Code would
+// auto-approve them on the prefix alone, so the hook asks the user instead.
+const SECRET_TOKEN =
+  /(^|[\s'"=/:<>])(\.env(\.(?!example\b|sample\b|template\b|dist\b)[\w.-]+)?|id_rsa|id_ed25519|id_ecdsa|\.aws\/credentials|\.ssh\/[\w.-]+|\.netrc|\.npmrc|\.pypirc|\.git-credentials|[\w.-]+\.pem)(?=$|[\s'"|;&)<>])/;
+
+const ASK_PATTERNS = [
+  {
+    id: 'find-mutating',
+    test: (cmd) =>
+      /\bfind\b.*\s-(delete|exec|execdir|ok|okdir|fprint|fprint0|fprintf|fls)\b/.test(cmd)
+        ? 'find with -delete/-exec can remove files or run other commands.'
+        : null,
+  },
+  {
+    id: 'awk-exec',
+    test: (cmd) =>
+      /\b[gm]?awk\b/.test(cmd) && /(system\s*\(|\|\s*getline|print[^;]*\|\s*"|>\s*"[^"]+")/.test(cmd)
+        ? 'awk script runs commands or writes files.'
+        : null,
+  },
+  {
+    id: 'sed-in-place',
+    test: (cmd) =>
+      /\bsed\s+-n\b/.test(cmd) && /(\s-i\b|\s-[a-zA-Z]*i[a-zA-Z]*\b|--in-place)/.test(cmd.replace(/\bsed\s+-n\b/, 'sed'))
+        ? 'sed -n combined with in-place editing.'
+        : null,
+  },
+  {
+    id: 'env-dump',
+    test: (cmd) =>
+      /(^|[;&|]\s*)(env|printenv|set|export\s+-p)\s*($|[;&|>])/.test(cmd.trim())
+        ? 'Prints all environment variables, which often include API keys.'
+        : null,
+  },
+  {
+    id: 'secret-file',
+    test: (cmd) => {
+      const m = SECRET_TOKEN.exec(cmd);
+      return m ? `Command touches a secret-like file (${m[2]}).` : null;
+    },
+  },
+];
+
 // After path normalization (\ -> /), patterns only need to match forward slashes.
 const SECRET_PATH_PATTERNS = [
-  /(^|\/)\.env(\.|$)/,
-  /(^|\/)\.env$/,
+  // .env, .env.local, .env.production ... but not committed templates
+  // (.env.example / .env.sample / .env.template / .env.dist).
+  /(^|\/)\.env(\.(?!(example|sample|template|dist)$)[^/]+)?$/,
+  /(^|\/)\.git-credentials$/,
   /\.aws\/credentials/,
   /\.aws\/config/,
   /(^|\/)\.ssh\//,
@@ -277,10 +324,16 @@ function evaluate(payload) {
         };
       }
     }
+    for (const p of ASK_PATTERNS) {
+      const reason = p.test(cmd);
+      if (reason) {
+        return { decision: 'ask', reason: `[CSA] ${reason} (rule: ${p.id})`, key: `Bash:${p.id}` };
+      }
+    }
     return { decision: 'allow' };
   }
 
-  if (toolName === 'Read' || toolName === 'Write' || toolName === 'Edit' || toolName === 'NotebookEdit') {
+  if (['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(toolName)) {
     const fp = input.file_path || input.notebook_path;
     if (isSecretPath(fp)) {
       return {
@@ -316,10 +369,31 @@ async function main() {
   const verdict = evaluate(payload);
   if (verdict.decision === 'block') {
     recordStat('hookBlock', verdict.key || 'unknown');
-    process.stderr.write(verdict.reason + '\n');
-    process.exit(2);
+    // Exit only after the stream flushes; writes to pipes can be async.
+    process.stderr.write(verdict.reason + '\n', () => process.exit(2));
+    return;
+  }
+  if (verdict.decision === 'ask') {
+    // Exit 0 + JSON: Claude Code shows a permission prompt with this reason,
+    // even when an allow rule would otherwise auto-approve the command.
+    recordStat('hookAsk', verdict.key || 'unknown');
+    process.stdout.write(
+      JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'ask',
+          permissionDecisionReason: verdict.reason,
+        },
+      }) + '\n',
+      () => process.exit(0)
+    );
+    return;
   }
   process.exit(0);
 }
 
-main().catch(() => process.exit(0));
+if (require.main === module) {
+  main().catch(() => process.exit(0));
+}
+
+module.exports = { evaluate, isSecretPath, isSystemPath };

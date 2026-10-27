@@ -26,6 +26,7 @@ async function run(opts = {}) {
   section('Allow hits', data.counts.allow);
   section('Deny hits', data.counts.deny);
   section('Hook blocks', data.counts.hookBlock);
+  section('Hook prompts (ask)', data.counts.hookAsk || {});
 
   if (opts.recent) {
     log.header('Recent events (up to 20)');

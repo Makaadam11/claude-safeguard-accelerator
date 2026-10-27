@@ -105,7 +105,32 @@ function restoreBackup(backupDir) {
   return { manifest, restored };
 }
 
+// Restore a single settings file from a backup dir. Used by `disable --restore`.
+function restoreTarget(backupDir, filePath) {
+  const manifest = readManifest(backupDir);
+  if (!manifest) return null;
+  const want = path.resolve(filePath).toLowerCase();
+  const t = manifest.targets.find((x) => path.resolve(x.originalPath).toLowerCase() === want);
+  if (!t) return null;
+  if (!t.existed) {
+    if (fs.existsSync(t.originalPath)) fs.unlinkSync(t.originalPath);
+    return { scope: t.scope, action: 'removed', path: t.originalPath };
+  }
+  const raw = fs.readFileSync(path.join(backupDir, t.backupFile), 'utf8');
+  if (t.checksum && checksum(raw) !== t.checksum) {
+    const err = new Error(`Backup checksum mismatch for ${t.originalPath}`);
+    err.code = 'CSA_CHECKSUM_MISMATCH';
+    err.exitCode = 2;
+    throw err;
+  }
+  const tmp = `${t.originalPath}.csa-restore.tmp`;
+  fs.writeFileSync(tmp, raw, 'utf8');
+  fs.renameSync(tmp, t.originalPath);
+  return { scope: t.scope, action: 'restored', path: t.originalPath };
+}
+
 module.exports = {
+  restoreTarget,
   createBackup,
   listBackups,
   latestBackup,

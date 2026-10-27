@@ -1,0 +1,18 @@
+{
+  "name": "unreal",
+  "description": "Unreal Engine: asks before editing generated folders (Binaries/, Intermediate/, Saved/, DerivedDataCache/) and .uasset/.umap binaries.",
+  "detect": {
+    "extensions": [
+      ".uproject"
+    ]
+  },
+  "allow": [],
+  "ask": [
+    "Edit(Binaries/**)",
+    "Edit(Intermediate/**)",
+    "Edit(Saved/**)",
+    "Edit(DerivedDataCache/**)",
+    "Edit(**/*.uasset)",
+    "Edit(**/*.umap)"
+  ]
+}

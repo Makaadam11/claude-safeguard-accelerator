@@ -1,0 +1,18 @@
+{
+  "name": "unity",
+  "description": "Unity: asks before editing .meta files (GUIDs break references), ProjectSettings/, and generated folders (Library/, Temp/, Logs/). Pair with the dotnet pack for C# tooling.",
+  "detect": {
+    "files": [
+      "ProjectSettings/ProjectVersion.txt"
+    ]
+  },
+  "allow": [],
+  "ask": [
+    "Edit(**/*.meta)",
+    "Edit(ProjectSettings/**)",
+    "Edit(Packages/packages-lock.json)",
+    "Edit(Library/**)",
+    "Edit(Temp/**)",
+    "Edit(Logs/**)"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "dotnet",
+  "description": ".NET / C# build and test. Also useful for Godot C# projects.",
+  "detect": {
+    "extensions": [
+      ".csproj",
+      ".fsproj",
+      ".sln",
+      ".slnx"
+    ],
+    "files": [
+      "global.json"
+    ]
+  },
+  "allow": [
+    "Bash(dotnet --version)",
+    "Bash(dotnet --info)",
+    "Bash(dotnet --list-sdks)",
+    "Bash(dotnet build)",
+    "Bash(dotnet build:*)",
+    "Bash(dotnet test)",
+    "Bash(dotnet test:*)",
+    "Bash(dotnet restore)",
+    "Bash(dotnet restore:*)",
+    "Bash(dotnet list:*)",
+    "Bash(dotnet format --verify-no-changes:*)"
+  ],
+  "deny": [
+    "Bash(dotnet nuget push:*)",
+    "Bash(dotnet nuget delete:*)"
+  ]
+}

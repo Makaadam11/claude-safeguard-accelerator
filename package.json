@@ -1,7 +1,7 @@
 {
   "name": "claude-safeguard-accelerator",
-  "version": "0.1.2",
-  "description": "Zero-config safeguarded allow-list for Claude Code. Fewer prompts, never unsafe.",
+  "version": "0.2.0",
+  "description": "Safeguarded allow-list for Claude Code that fits your project: fewer prompts, never unsafe.",
   "keywords": [
     "claude-code",
     "claude",
@@ -11,7 +11,11 @@
     "developer-tools",
     "security",
     "permissions",
-    "hooks"
+    "hooks",
+    "godot",
+    "unity",
+    "gamedev",
+    "claude-code-hooks"
   ],
   "homepage": "https://github.com/Makaadam11/claude-safeguard-accelerator",
   "bugs": {
@@ -35,7 +39,8 @@
     "bin/",
     "src/",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=18"

@@ -5,6 +5,7 @@ const {
   mergePermissions,
   stripCsa,
   CSA_MARKER,
+  isCsaHookEntry,
 } = require('../src/settings/merge');
 
 test('mergePermissions unions allow and prepends deny', () => {
@@ -37,11 +38,11 @@ test('mergeSettings installs a single marked CSA hook and replaces prior one', (
     },
   };
   const rules = { allow: [], deny: [] };
-  const { next } = mergeSettings(existing, rules, 'node /new/path.js');
+  const { next } = mergeSettings(existing, rules, 'node "/home/me/.claude/csa/hooks/pretool-guard.js"');
   const pre = next.hooks.PreToolUse;
-  const csa = pre.filter((h) => h && h.__csa === CSA_MARKER);
+  const csa = pre.filter(isCsaHookEntry);
   assert.equal(csa.length, 1, 'only one CSA hook should remain');
-  assert.equal(csa[0].hooks[0].command, 'node /new/path.js');
+  assert.equal(csa[0].hooks[0].command, 'node "/home/me/.claude/csa/hooks/pretool-guard.js"');
   const user = pre.find((h) => h.matcher === 'Write');
   assert.ok(user, 'user hook should be preserved');
 });

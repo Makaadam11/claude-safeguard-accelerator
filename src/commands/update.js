@@ -1,5 +1,8 @@
 const https = require('https');
+const fs = require('fs');
 const pkg = require('../../package.json');
+const { installedHookPath, sourceHookPath } = require('../hooks/install');
+const { readState, listTargets } = require('../state');
 const log = require('../util/logger');
 
 function fetchLatestVersion(timeoutMs = 3000) {
@@ -34,6 +37,18 @@ function fetchLatestVersion(timeoutMs = 3000) {
   });
 }
 
+function compareVersions(a, b) {
+  const pa = String(a).split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+  const pb = String(b).split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  return 0;
+}
+
+// Settings applied by an older CSA than the one installed now.
+function staleTargets() {
+  return listTargets(readState()).filter((t) => t.csaVersion !== pkg.version);
+}
+
 async function run() {
   log.header('Claude Safeguard Accelerator — update');
   log.kv('installed', pkg.version);
@@ -41,15 +56,23 @@ async function run() {
   const latest = await fetchLatestVersion();
   if (!latest) {
     log.warn('Could not reach the npm registry to check for updates.');
-  } else if (latest === pkg.version) {
-    log.success(`You are on the latest version (${latest}).`);
+  } else if (compareVersions(latest, pkg.version) <= 0) {
+    log.success(`You are on the latest version (${pkg.version}).`);
   } else {
     log.kv('latest', latest);
-    log.info('A newer version is available. To update:');
+    log.info('A newer version is available:');
     log.info('  npm i -g claude-safeguard-accelerator@latest');
-    log.info('Then re-apply rules:');
-    log.info('  csa enable');
+    log.info('  csa sync        # re-apply the new rules everywhere CSA is enabled');
+  }
+
+  // After `npm i -g` the CLI is new but settings files still hold old rules.
+  const stale = staleTargets();
+  const hookPath = installedHookPath();
+  const hookStale =
+    fs.existsSync(hookPath) && fs.readFileSync(hookPath, 'utf8') !== fs.readFileSync(sourceHookPath(), 'utf8');
+  if (stale.length || hookStale) {
+    log.warn(`${stale.length} settings file(s)${hookStale ? ' and the hook script' : ''} still use rules from an older CSA. Run \`csa sync\`.`);
   }
 }
 
-module.exports = { run };
+module.exports = { run, compareVersions };

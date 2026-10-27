@@ -1,6 +1,6 @@
 {
   "name": "core-allow",
-  "description": "Read-only and informational commands that are safe to auto-approve.",
+  "description": "Read-only and informational commands that are safe to auto-approve. Risky forms (find -delete/-exec, awk system(), sed -i) are re-checked by the PreToolUse hook and still prompt.",
   "allow": [
     "Bash(ls)",
     "Bash(ls:*)",
@@ -27,7 +27,6 @@
     "Bash(printf:*)",
     "Bash(date)",
     "Bash(date:*)",
-    "Bash(env)",
     "Bash(whoami)",
     "Bash(hostname)",
     "Bash(uname:*)",
@@ -48,9 +47,9 @@
     "Bash(awk:*)",
     "Bash(sed -n:*)",
     "Read(**)",
-    "Grep(**)",
-    "Glob(**)",
     "TodoWrite",
-    "Task"
+    "Grep",
+    "Glob",
+    "Agent"
   ]
 }

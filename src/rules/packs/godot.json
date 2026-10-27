@@ -1,0 +1,25 @@
+{
+  "name": "godot",
+  "description": "Godot engine: headless script checks, GUT tests, gdtoolkit. Asks before editing engine-generated files (.godot/ cache, *.import, *.uid).",
+  "detect": {
+    "files": [
+      "project.godot"
+    ]
+  },
+  "allow": [
+    "Bash(godot --version)",
+    "Bash(godot4 --version)",
+    "Bash(godot --headless --check-only:*)",
+    "Bash(godot4 --headless --check-only:*)",
+    "Bash(godot --headless -s addons/gut/gut_cmdln.gd:*)",
+    "Bash(godot4 --headless -s addons/gut/gut_cmdln.gd:*)",
+    "Bash(gdlint:*)",
+    "Bash(gdformat --check:*)",
+    "Bash(gdformat --diff:*)"
+  ],
+  "ask": [
+    "Edit(.godot/**)",
+    "Edit(**/*.import)",
+    "Edit(**/*.uid)"
+  ]
+}

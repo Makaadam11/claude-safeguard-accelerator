@@ -1,0 +1,34 @@
+{
+  "name": "cpp",
+  "description": "C/C++ toolchain: CMake, Make (selected targets), Ninja, compiler versions, clang-format check.",
+  "detect": {
+    "files": [
+      "CMakeLists.txt",
+      "Makefile",
+      "meson.build",
+      "conanfile.txt",
+      "conanfile.py",
+      "vcpkg.json"
+    ]
+  },
+  "allow": [
+    "Bash(cmake --version)",
+    "Bash(cmake -S:*)",
+    "Bash(cmake -B:*)",
+    "Bash(cmake --build:*)",
+    "Bash(cmake --preset:*)",
+    "Bash(ctest:*)",
+    "Bash(make -n:*)",
+    "Bash(make test)",
+    "Bash(make check)",
+    "Bash(make build)",
+    "Bash(make lint)",
+    "Bash(ninja --version)",
+    "Bash(ninja -C:*)",
+    "Bash(meson test:*)",
+    "Bash(gcc --version)",
+    "Bash(g++ --version)",
+    "Bash(clang --version)",
+    "Bash(clang-format --dry-run:*)"
+  ]
+}

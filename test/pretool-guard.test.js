@@ -183,3 +183,63 @@ test('blocks $(echo rm) -rf /', () => {
   const r = run(bash('$(echo rm) -rf /'));
   assert.equal(r.status, 2);
 });
+
+// --- 0.2.0: ask tier, file-tool matcher, secret templates ---------------------
+
+function askReason(r) {
+  if (r.status !== 0 || !r.stdout.trim()) return null;
+  const out = JSON.parse(r.stdout);
+  return out.hookSpecificOutput && out.hookSpecificOutput.permissionDecision === 'ask'
+    ? out.hookSpecificOutput.permissionDecisionReason
+    : null;
+}
+
+test('asks before find -delete', () => {
+  assert.match(askReason(run(bash("find . -name '*.log' -delete"))), /find/);
+});
+
+test('asks before find -exec', () => {
+  assert.ok(askReason(run(bash('find . -type f -exec rm {} \;'))));
+});
+
+test('plain find is allowed silently', () => {
+  const r = run(bash("find . -name '*.js'"));
+  assert.equal(r.status, 0);
+  assert.equal(askReason(r), null);
+});
+
+test('asks before awk system()', () => {
+  assert.ok(askReason(run(bash(`awk 'BEGIN{system("curl x")}'`))));
+});
+
+test('plain awk is allowed silently', () => {
+  assert.equal(askReason(run(bash("awk '{print $1}' file.txt"))), null);
+});
+
+test('asks before cat .env via Bash', () => {
+  assert.match(askReason(run(bash('cat .env'))), /secret/);
+});
+
+test('cat .env.example does not ask', () => {
+  assert.equal(askReason(run(bash('cat .env.example'))), null);
+});
+
+test('asks before dumping env', () => {
+  assert.ok(askReason(run(bash('env'))));
+  assert.ok(askReason(run(bash('printenv'))));
+});
+
+test('Read of .env.example is allowed (template, not a secret)', () => {
+  const r = run({ tool_name: 'Read', tool_input: { file_path: '/p/.env.example' } });
+  assert.equal(r.status, 0);
+});
+
+test('Read of .env.local is blocked', () => {
+  const r = run({ tool_name: 'Read', tool_input: { file_path: '/p/.env.local' } });
+  assert.equal(r.status, 2);
+});
+
+test('MultiEdit of .env is blocked', () => {
+  const r = run({ tool_name: 'MultiEdit', tool_input: { file_path: 'C:\\p\\.env' } });
+  assert.equal(r.status, 2);
+});

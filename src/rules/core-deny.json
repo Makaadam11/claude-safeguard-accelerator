@@ -1,6 +1,6 @@
 {
   "name": "core-deny",
-  "description": "Always-denied patterns. Note: Claude Code's permissions are literal-pattern based (shell expansion like $HOME or ~ has already happened by the time this layer runs), so the PreToolUse hook is the authoritative guard for dangerous rm -rf variants. Patterns here are defense-in-depth for literal command strings.",
+  "description": "Always-denied patterns. Note: Claude Code's permissions are literal-pattern based (shell expansion like $HOME or ~ has already happened by the time this layer runs), so the PreToolUse hook is the authoritative guard for dangerous rm -rf variants. Patterns here are defense-in-depth for literal command strings. Write(path) rules are never matched by Claude Code; Edit(path) rules cover Write as well.",
   "deny": [
     "Bash(rm -rf:*)",
     "Bash(rm -fr:*)",
@@ -76,14 +76,18 @@
     "Read(**/.netrc)",
     "Read(**/.npmrc)",
     "Read(**/.pypirc)",
-    "Write(**/.env)",
-    "Write(**/.env.*)",
-    "Write(**/.aws/credentials)",
-    "Write(**/id_rsa)",
-    "Write(**/.ssh/**)",
     "Edit(**/.env)",
     "Edit(**/.env.*)",
     "Edit(**/.aws/credentials)",
-    "Edit(**/.ssh/**)"
+    "Edit(**/.ssh/**)",
+    "Edit(**/id_rsa)",
+    "Edit(**/id_ed25519)",
+    "Edit(**/*.pem)",
+    "Edit(**/*.key)",
+    "Edit(**/.netrc)",
+    "Edit(**/.npmrc)",
+    "Edit(**/.pypirc)",
+    "Read(**/.git-credentials)",
+    "Edit(**/.git-credentials)"
   ]
 }

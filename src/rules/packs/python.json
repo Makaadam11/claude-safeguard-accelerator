@@ -30,5 +30,16 @@
     "Bash(ruff format --check:*)",
     "Bash(mypy:*)",
     "Bash(black --check:*)"
-  ]
+  ],
+  "detect": {
+    "files": [
+      "pyproject.toml",
+      "requirements.txt",
+      "setup.py",
+      "setup.cfg",
+      "Pipfile",
+      "uv.lock",
+      "poetry.lock"
+    ]
+  }
 }

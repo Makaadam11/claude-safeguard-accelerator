@@ -1,0 +1,22 @@
+{
+  "name": "php",
+  "description": "PHP / Composer test and lint.",
+  "detect": {
+    "files": [
+      "composer.json"
+    ]
+  },
+  "allow": [
+    "Bash(php -v)",
+    "Bash(php --version)",
+    "Bash(php -l:*)",
+    "Bash(composer --version)",
+    "Bash(composer show:*)",
+    "Bash(composer validate:*)",
+    "Bash(composer install)",
+    "Bash(vendor/bin/phpunit:*)",
+    "Bash(vendor/bin/phpstan:*)",
+    "Bash(vendor/bin/pest:*)",
+    "Bash(php artisan test:*)"
+  ]
+}

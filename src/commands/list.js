@@ -1,27 +1,28 @@
 const fs = require('fs');
-const { composeRules, availablePacks } = require('../rules');
+const { composeRules, availablePacks, loadPack } = require('../rules');
 const { globalSettingsPath, localSettingsPath } = require('../settings/paths');
 const { readSettings } = require('../settings/read');
-const { CSA_MARKER } = require('../settings/merge');
+const { isCsaHookEntry } = require('../settings/merge');
 const log = require('../util/logger');
 
-function listAllow(opts) {
-  const packs = opts.pack ? opts.pack.split(',').map((s) => s.trim()) : [];
-  const rules = composeRules({ packs });
-  log.header(`Allow-list (${rules.allow.length})`);
-  rules.allow.forEach((r) => process.stdout.write(r + '\n'));
+function packsFrom(opts) {
+  return opts.pack ? opts.pack.split(',').map((s) => s.trim()).filter(Boolean) : [];
 }
 
-function listDeny(opts) {
-  const packs = opts.pack ? opts.pack.split(',').map((s) => s.trim()) : [];
-  const rules = composeRules({ packs });
-  log.header(`Deny-list (${rules.deny.length})`);
-  rules.deny.forEach((r) => process.stdout.write(r + '\n'));
+function listRules(kind, opts) {
+  const rules = composeRules({ packs: packsFrom(opts) });
+  log.header(`${kind[0].toUpperCase()}${kind.slice(1)}-list (${rules[kind].length})`);
+  rules[kind].forEach((r) => process.stdout.write(r + '\n'));
 }
 
 function listPacks() {
   log.header('Available packs');
-  availablePacks().forEach((p) => process.stdout.write(p + '\n'));
+  for (const name of availablePacks()) {
+    const p = loadPack(name);
+    const counts = ['allow', 'ask', 'deny'].map((k) => `${(p[k] || []).length} ${k}`).join(', ');
+    process.stdout.write(`  ${log.pc.bold(name.padEnd(10))} ${p.description || ''} ${log.pc.dim(`(${counts})`)}\n`);
+  }
+  log.info('Add to this project: `csa pack add <name>`. Suggestions for this folder: `csa init`.');
 }
 
 function listHooksFor(label, filePath) {
@@ -30,8 +31,7 @@ function listHooksFor(label, filePath) {
   const pre = (data.hooks && data.hooks.PreToolUse) || [];
   log.header(`${label} PreToolUse (${pre.length})`);
   pre.forEach((h, i) => {
-    const managed = h && h.__csa === CSA_MARKER ? ' [CSA]' : '';
-    log.kv(`#${i}${managed}`, `matcher=${h.matcher || '(any)'}`);
+    log.kv(`#${i}${isCsaHookEntry(h) ? ' [CSA]' : ''}`, `matcher=${h.matcher || '(any)'}`);
     (h.hooks || []).forEach((hh) => {
       log.kv('  type', hh.type || '');
       log.kv('  command', hh.command || '');
@@ -39,25 +39,20 @@ function listHooksFor(label, filePath) {
   });
 }
 
-function listHooks() {
-  listHooksFor('global', globalSettingsPath());
-  listHooksFor('local', localSettingsPath());
-}
-
 async function run(target, opts = {}) {
   switch (target) {
     case 'allow':
-      return listAllow(opts);
+    case 'ask':
     case 'deny':
-      return listDeny(opts);
+      return listRules(target, opts);
     case 'packs':
       return listPacks();
     case 'hooks':
-      return listHooks();
+      listHooksFor('global', globalSettingsPath());
+      listHooksFor('local', localSettingsPath());
+      return;
     default: {
-      const err = new Error(
-        `Unknown list target: ${target}. Use: allow | deny | packs | hooks`
-      );
+      const err = new Error(`Unknown list target: ${target}. Use: allow | ask | deny | packs | hooks`);
       err.code = 'CSA_BAD_ARG';
       throw err;
     }

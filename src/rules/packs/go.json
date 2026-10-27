@@ -1,0 +1,26 @@
+{
+  "name": "go",
+  "description": "Go build/test/vet (no go install of remote tools).",
+  "detect": {
+    "files": [
+      "go.mod",
+      "go.work"
+    ]
+  },
+  "allow": [
+    "Bash(go version)",
+    "Bash(go env)",
+    "Bash(go env:*)",
+    "Bash(go build:*)",
+    "Bash(go test:*)",
+    "Bash(go vet:*)",
+    "Bash(go list:*)",
+    "Bash(go mod graph)",
+    "Bash(go mod verify)",
+    "Bash(go mod why:*)",
+    "Bash(gofmt -l:*)",
+    "Bash(gofmt -d:*)",
+    "Bash(golangci-lint run:*)",
+    "Bash(staticcheck:*)"
+  ]
+}

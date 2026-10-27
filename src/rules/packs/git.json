@@ -31,5 +31,10 @@
     "Bash(git describe:*)",
     "Bash(git fetch)",
     "Bash(git fetch:*)"
-  ]
+  ],
+  "detect": {
+    "dirs": [
+      ".git"
+    ]
+  }
 }

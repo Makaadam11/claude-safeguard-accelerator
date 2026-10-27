@@ -4,7 +4,7 @@ const { csaStatsFile, csaHome, ensureDir } = require('../settings/paths');
 const EMPTY = () => ({
   version: 1,
   enabledAt: null,
-  counts: { allow: {}, deny: {}, hookBlock: {} },
+  counts: { allow: {}, deny: {}, hookBlock: {}, hookAsk: {} },
   recent: [],
 });
 
@@ -17,6 +17,7 @@ function readStats() {
     data.counts.allow = data.counts.allow || {};
     data.counts.deny = data.counts.deny || {};
     data.counts.hookBlock = data.counts.hookBlock || {};
+    data.counts.hookAsk = data.counts.hookAsk || {};
     data.recent = data.recent || [];
     return data;
   } catch (_) {

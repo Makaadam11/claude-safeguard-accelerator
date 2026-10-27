@@ -1,0 +1,20 @@
+{
+  "name": "legacy",
+  "description": "Rules shipped by older CSA versions that were since removed or renamed. Used only to clean them out of settings files written by those versions.",
+  "allow": [
+    "Grep(**)",
+    "Glob(**)",
+    "Bash(env)",
+    "Write(**)",
+    "Edit(**)",
+    "NotebookEdit(**)",
+    "Task"
+  ],
+  "deny": [
+    "Write(**/.env)",
+    "Write(**/.env.*)",
+    "Write(**/.aws/credentials)",
+    "Write(**/id_rsa)",
+    "Write(**/.ssh/**)"
+  ]
+}
