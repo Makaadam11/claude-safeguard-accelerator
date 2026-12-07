@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-07
+
+Docs only, no behaviour changes.
+
+- README restructured: shorter intro, comparison table, real hook output, pack table, FAQ.
+
 ## 0.2.0 — 2026-10-27
 
 After upgrading, run `csa sync` once to migrate settings written by 0.1.x.

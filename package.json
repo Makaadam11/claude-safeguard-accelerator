@@ -1,6 +1,6 @@
 {
   "name": "claude-safeguard-accelerator",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Safeguarded allow-list for Claude Code that fits your project: fewer prompts, never unsafe.",
   "keywords": [
     "claude-code",
