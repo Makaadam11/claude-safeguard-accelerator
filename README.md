@@ -201,7 +201,13 @@ csa update              Check npm for a newer CSA and whether you need `csa sync
 csa stats               Hook block / ask counters
 csa list allow|ask|deny|packs|hooks
 csa diff                Diff current settings vs. latest backup
+
+csa desktop [dirs...]   Claude Desktop: print a guarded filesystem MCP server entry
+    --write             Merge it into claude_desktop_config.json (keeps a backup)
+csa mcp-guard -- <cmd>  Run any MCP server behind the CSA path guard
 ```
+
+Claude Desktop chats don't run Claude Code hooks; see [docs/claude-desktop.md](docs/claude-desktop.md).
 
 Exit codes: `0` success, `1` user error, `2` settings/file error, `3` validation failure.
 

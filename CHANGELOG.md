@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0 — 2026-12-17
+
+After upgrading, run `csa sync` once so the hook also checks MCP tools.
+
+### New
+
+- `csa mcp-guard -- <command>`: runs an MCP server behind the CSA path guard, for
+  clients that don't run Claude Code hooks (Claude Desktop).
+- `csa desktop [dirs...]`: prints, or with `--write` merges, a guarded filesystem
+  server entry for `claude_desktop_config.json`. See `docs/claude-desktop.md`.
+- The hook now checks MCP tool calls (`mcp__<server>__<tool>`) for secret and system paths.
+- More secret files denied: `config.yaml` / `config.*.yml` (templates such as
+  `config.example.yaml` stay readable), `*.pfx`, `*.p12`, `*.tfvars`, `terraform.tfstate`,
+  `kubeconfig`, `.kube/config`, `secrets.{yaml,yml,json}`, `credentials.json`.
+- `csa doctor` flags a hook matcher that does not cover MCP tools.
+
+### Fixed
+
+- Path checks are case-insensitive and ignore trailing dots and spaces, so `.ENV` and
+  `.env.` no longer slip past on Windows and macOS.
+
 ## 0.2.1 — 2026-12-07
 
 Docs only, no behaviour changes.
