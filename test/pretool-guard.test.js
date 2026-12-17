@@ -243,3 +243,80 @@ test('MultiEdit of .env is blocked', () => {
   const r = run({ tool_name: 'MultiEdit', tool_input: { file_path: 'C:\\p\\.env' } });
   assert.equal(r.status, 2);
 });
+
+// --- config files, key bundles, MCP tools --------------------------------------
+
+function read(file_path) {
+  return run({ tool_name: 'Read', tool_input: { file_path } });
+}
+
+test('Read of config.yaml / config.yml / config.prod.yaml is blocked', () => {
+  assert.equal(read('C:\\p\\api\\config.yaml').status, 2);
+  assert.equal(read('/p/config.yml').status, 2);
+  assert.equal(read('/p/config.prod.yaml').status, 2);
+});
+
+test('Read of config templates and other yaml is allowed', () => {
+  assert.equal(read('/p/config.example.yaml').status, 0);
+  assert.equal(read('/p/config.sample.yml').status, 0);
+  assert.equal(read('/p/docker-compose.yaml').status, 0);
+  assert.equal(read('/p/src/config.js').status, 0);
+});
+
+test('Read of key bundles, tfvars, tfstate and kubeconfig is blocked', () => {
+  for (const f of ['/p/cert.pfx', '/p/cert.p12', '/p/prod.tfvars', '/p/terraform.tfstate', '/home/me/.kube/config', '/p/secrets.yaml', '/p/credentials.json']) {
+    assert.equal(read(f).status, 2, f);
+  }
+});
+
+test('source files named secrets/credentials are not blocked', () => {
+  assert.equal(read('/p/src/secrets.ts').status, 0);
+  assert.equal(read('/p/src/credentials.py').status, 0);
+});
+
+test('asks before cat config.yaml via Bash', () => {
+  assert.match(askReason(run(bash('cat config.yaml'))), /secret/);
+  assert.equal(askReason(run(bash('cat config.example.yaml'))), null);
+});
+
+function mcp(tool, tool_input) {
+  return run({ tool_name: `mcp__Filesystem__${tool}`, tool_input });
+}
+
+test('MCP read of .env is blocked (path argument)', () => {
+  const r = mcp('read_text_file', { path: 'C:\\Projects\\PROD\\api-handler\\.env' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /CSA/);
+});
+
+test('MCP read of several files is blocked when one is a secret', () => {
+  assert.equal(mcp('read_multiple_files', { paths: ['/p/README.md', '/p/deployment/.env.secrets'] }).status, 2);
+});
+
+test('MCP read of config.yaml is blocked', () => {
+  assert.equal(mcp('read_file', { path: '/p/config.yaml' }).status, 2);
+});
+
+test('MCP read of a normal file is allowed', () => {
+  assert.equal(mcp('read_text_file', { path: '/p/README.md' }).status, 0);
+});
+
+test('MCP file content and search text are not treated as paths', () => {
+  assert.equal(mcp('write_file', { path: '/p/notes.md', content: 'copy .env' }).status, 0);
+  assert.equal(mcp('search_files', { path: '/p', pattern: '.env' }).status, 0);
+});
+
+test('MCP write to a system path is blocked, read is not', () => {
+  assert.equal(mcp('move_file', { source: '/p/a', destination: 'C:\\Windows\\a' }).status, 2);
+  assert.equal(mcp('read_text_file', { path: '/etc/hosts' }).status, 0);
+});
+
+test('MCP file:// uri is checked', () => {
+  assert.equal(run({ tool_name: 'mcp__docs__open', tool_input: { uri: 'file:///C:/p/id_rsa' } }).status, 2);
+});
+
+test('secret paths match regardless of case or trailing dots (Windows)', () => {
+  assert.equal(read('C:\\p\\.ENV').status, 2);
+  assert.equal(read('C:\\p\\Config.YAML').status, 2);
+  assert.equal(read('C:\\p\\.env.').status, 2);
+});

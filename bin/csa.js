@@ -115,6 +115,19 @@ program
   .action(handle((opts) => cmd('doctor').run(opts)));
 
 program
+  .command('desktop [dirs...]')
+  .description('Claude Desktop: print (or --write) a filesystem MCP server entry that runs behind the CSA guard.')
+  .option('--write', 'merge the entry into claude_desktop_config.json (keeps a backup)')
+  .option('--name <name>', 'name of the MCP server entry', 'filesystem-guarded')
+  .option('--config <path>', 'path to claude_desktop_config.json if it is not in the default place')
+  .action(handle((dirs, opts) => cmd('desktop').run(dirs, opts)));
+
+program
+  .command('mcp-guard <command> [args...]')
+  .description('Run an MCP server behind the CSA guard: csa mcp-guard -- npx -y <server> <args>. For MCP client configs.')
+  .action(handle((command, args) => cmd('mcp-guard').run(command, args)));
+
+program
   .command('update')
   .description('Check npm for a newer CSA and whether your settings need `csa sync`.')
   .action(handle(() => cmd('update').run()));

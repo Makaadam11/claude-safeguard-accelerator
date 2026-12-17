@@ -4,8 +4,10 @@
 const CSA_MARKER = 'csa-managed';
 
 // Tools the PreToolUse hook inspects. Bash is checked for dangerous commands,
-// the file tools are checked for secret and system paths.
-const HOOK_MATCHER = 'Bash|Read|Write|Edit|MultiEdit|NotebookEdit';
+// the file tools and every MCP tool (mcp__<server>__<tool>) are checked for
+// secret and system paths. The `.*` makes Claude Code read this as a regex,
+// and regex matchers are unanchored, hence the explicit ^( ... )$.
+const HOOK_MATCHER = '^(Bash|Read|Write|Edit|MultiEdit|NotebookEdit|mcp__.*)$';
 
 // Claude Code reads hook `timeout` in SECONDS. v0.1.x wrote 5000 by mistake.
 const HOOK_TIMEOUT_SECONDS = 10;

@@ -33,6 +33,9 @@ function checkTarget(t, state, hookExists) {
     if (!hook.matcher || !/\bRead\b/.test(hook.matcher) || !/\bEdit\b/.test(hook.matcher)) {
       fixable.push(`hook matcher is "${hook.matcher || ''}": secret/system path protection for Read/Write/Edit is OFF (expected "${HOOK_MATCHER}")`);
     }
+    if (hook.matcher && !/mcp__/.test(hook.matcher)) {
+      fixable.push(`hook matcher is "${hook.matcher}": MCP tools (e.g. a filesystem server) are not checked for secret paths (expected "${HOOK_MATCHER}")`);
+    }
     if (typeof h.timeout === 'number' && h.timeout > 600) {
       fixable.push(`hook timeout is ${h.timeout}: Claude Code reads this in seconds, not milliseconds`);
     }

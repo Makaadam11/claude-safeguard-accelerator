@@ -5,6 +5,9 @@
  * Self-contained: imports nothing from the CSA package. Copied verbatim to
  * ~/.claude/csa/hooks/pretool-guard.js at `csa enable`. Removed at `csa disable`.
  *
+ * Also imported by the MCP guard proxy (src/mcp/guard-proxy.js), which applies
+ * the same path rules to MCP servers used from Claude Desktop.
+ *
  * Contract: receives JSON on stdin describing the pending tool use.
  *   - exit 0       -> allow (Claude continues)
  *   - exit 2       -> block (stderr is shown to Claude)
@@ -167,7 +170,7 @@ const DANGER_PATTERNS = [
 // but can delete files, run other programs, or print secrets. Claude Code would
 // auto-approve them on the prefix alone, so the hook asks the user instead.
 const SECRET_TOKEN =
-  /(^|[\s'"=/:<>])(\.env(\.(?!example\b|sample\b|template\b|dist\b)[\w.-]+)?|id_rsa|id_ed25519|id_ecdsa|\.aws\/credentials|\.ssh\/[\w.-]+|\.netrc|\.npmrc|\.pypirc|\.git-credentials|[\w.-]+\.pem)(?=$|[\s'"|;&)<>])/;
+  /(^|[\s'"=/:<>])(\.env(\.(?!example\b|sample\b|template\b|dist\b)[\w.-]+)?|id_rsa|id_ed25519|id_ecdsa|\.aws\/credentials|\.ssh\/[\w.-]+|\.netrc|\.npmrc|\.pypirc|\.git-credentials|[\w.-]+\.pem|[\w.-]+\.(?:pfx|p12|tfvars)|terraform\.tfstate|config(?:\.(?!example\b|sample\b|template\b|dist\b)[\w-]+)?\.ya?ml)(?=$|[\s'"|;&)<>])/;
 
 const ASK_PATTERNS = [
   {
@@ -224,6 +227,23 @@ const SECRET_PATH_PATTERNS = [
   /(^|\/)\.netrc$/,
   /(^|\/)\.npmrc$/,
   /(^|\/)\.pypirc$/,
+  // App config that usually carries credentials: config.yaml, config.yml,
+  // config.prod.yaml ... Committed templates (config.example.yaml,
+  // config.sample.yml, config.template.yaml, config.dist.yaml) stay readable.
+  /(^|\/)config(\.(?!(example|sample|template|dist)\.)[^/]+)?\.ya?ml$/,
+  // Certificate bundles with private keys.
+  /\.pfx$/,
+  /\.p12$/,
+  // Files named after what they hold. Data formats only, so source files such
+  // as secrets.ts or credentials.py are not caught.
+  /(^|\/)secrets?\.(ya?ml|json|toml|env|txt|properties)$/,
+  /(^|\/)credentials\.(ya?ml|json|toml|csv)$/,
+  // Terraform variables and state (state holds every secret in plain text).
+  /\.tfvars(\.json)?$/,
+  /(^|\/)terraform\.tfstate(\.backup)?$/,
+  // Kubernetes client credentials.
+  /(^|\/)kubeconfig$/,
+  /(^|\/)\.kube\/config$/,
 ];
 
 // Write/Edit targets that would compromise the system or shell init.
@@ -250,7 +270,9 @@ function normPath(p) {
 }
 
 function isSecretPath(p) {
-  const norm = normPath(p);
+  // Windows and macOS file names are case-insensitive, and Windows ignores
+  // trailing dots and spaces: ".ENV" and ".env." both open ".env".
+  const norm = normPath(p).toLowerCase().replace(/[. ]+$/, '');
   if (!norm) return false;
   return SECRET_PATH_PATTERNS.some((r) => r.test(norm));
 }
@@ -259,6 +281,50 @@ function isSystemPath(p) {
   const norm = normPath(p);
   if (!norm) return false;
   return SYSTEM_PATH_PATTERNS.some((r) => r.test(norm));
+}
+
+// --- MCP tools --------------------------------------------------------------------
+// MCP tools (mcp__<server>__<tool>) have no fixed input schema, so the path can
+// sit under any argument name: `path`, `paths`, `source`, `destination`, ...
+// Only arguments whose NAME looks like a location are checked. Checking every
+// string would also test file contents and search text, and block harmless calls.
+const PATH_KEY = /(path|file|source|destination|^src$|^dst$|^dest$|dir|folder|uri|target)/i;
+// Last part of the tool name says whether the call changes anything.
+const MCP_MUTATING = /(write|edit|create|move|rename|delete|remove|append|save|put|copy|mkdir)/i;
+
+function collectPaths(value, key = '', depth = 0, out = []) {
+  if (depth > 4 || value == null) return out;
+  if (typeof value === 'string') {
+    if (PATH_KEY.test(key)) out.push(value.replace(/^file:\/\/\/?(?=[a-zA-Z]:)|^file:\/\//, ''));
+  } else if (Array.isArray(value)) {
+    // Items of `paths: [...]` keep the key of the array they are in.
+    for (const v of value) collectPaths(v, key, depth + 1, out);
+  } else if (typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) collectPaths(v, k, depth + 1, out);
+  }
+  return out;
+}
+
+function evaluateMcp(toolName, input) {
+  const shortName = toolName.split('__').pop() || '';
+  const mutating = MCP_MUTATING.test(shortName);
+  for (const p of collectPaths(input)) {
+    if (isSecretPath(p)) {
+      return {
+        decision: 'block',
+        reason: `[CSA] Access to secret-like path is blocked: ${p}`,
+        key: 'MCP:secret-path',
+      };
+    }
+    if (mutating && isSystemPath(p)) {
+      return {
+        decision: 'block',
+        reason: `[CSA] Write/Edit to system or shell-init path is blocked: ${p}`,
+        key: 'MCP:system-path',
+      };
+    }
+  }
+  return { decision: 'allow' };
 }
 
 // --- stdin helpers --------------------------------------------------------------
@@ -352,6 +418,10 @@ function evaluate(payload) {
     return { decision: 'allow' };
   }
 
+  if (typeof toolName === 'string' && toolName.startsWith('mcp__')) {
+    return evaluateMcp(toolName, input);
+  }
+
   return { decision: 'allow' };
 }
 
@@ -396,4 +466,4 @@ if (require.main === module) {
   main().catch(() => process.exit(0));
 }
 
-module.exports = { evaluate, isSecretPath, isSystemPath };
+module.exports = { evaluate, isSecretPath, isSystemPath, collectPaths, recordStat };
